@@ -1,0 +1,373 @@
+{
+  "name": "BTC Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months"
+            }
+          ]
+        }
+      },
+      "id": "857ab897-ebe0-42db-b3f6-6bbaeb9e7a62",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "sheetId": "1sf_pxFvlVpCeaWrZxIo-efgbNNdIIinP0fXWLs4p0ZI",
+        "range": "Config!A1:B10",
+        "options": {}
+      },
+      "id": "e417d033-bc6d-46aa-ba24-4f05f2f76628",
+      "name": "Sheets: Read Config",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        224,
+        288
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a91LsAbuKp945dTz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "0701d157-6c3a-4066-b935-9c3a7cd4888c",
+      "name": "Merge: Wait for All",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.coingecko.com/api/v3/simple/price",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "ids",
+              "value": "bitcoin"
+            },
+            {
+              "name": "vs_currencies",
+              "value": "usd"
+            },
+            {
+              "name": "include_24hr_change",
+              "value": "true"
+            },
+            {
+              "name": "include_market_cap",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3a131a91-3d79-4c79-92cc-421b0274e32a",
+      "name": "HTTP: CoinGecko API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": ""
+      },
+      "id": "cea28f2e-5467-415f-9060-c3875af9f5ed",
+      "name": "Code: Alert Logic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "should-alert",
+              "leftValue": "={{ $json.shouldAlert }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ca0f6edb-40d1-47d5-ada7-79be513e6d76",
+      "name": "IF: Should Alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        896,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "6312716039",
+        "text": "={{ $json.consolidatedAlert.emoji }} {{ $json.consolidatedAlert.title }}\n\n{{ $json.consolidatedAlert.message }}\n{{ $json.consolidatedAlert.detail }}\n\n💰 Current: ${{ $json.currentPrice.toLocaleString('en-US', {minimumFractionDigits: 2}) }}\n📊 Change: {{ $json.changePct }}% (24h: {{ $json.change24h }}%)\n💼 Market Cap: ${{ Math.round($json.marketCap / 1000000000) }}B\n\n⏰ {{ $json.timestamp }}",
+        "additionalFields": {}
+      },
+      "id": "ed6a88a3-1da6-44cf-a977-8609d024db8c",
+      "name": "Telegram: Send Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        224
+      ],
+      "webhookId": "2e6a87ac-83fb-430b-9d5b-9cf61dec9ea3",
+      "credentials": {
+        "telegramApi": {
+          "id": "sDn08FHPcmtGydGv",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "1sf_pxFvlVpCeaWrZxIo-efgbNNdIIinP0fXWLs4p0ZI",
+        "range": "=BTC_Log!A:F",
+        "options": {}
+      },
+      "id": "2fbb9b33-af8a-4bc0-9e0e-18d845b81d22",
+      "name": "Sheets: Log Alert",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a91LsAbuKp945dTz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "1sf_pxFvlVpCeaWrZxIo-efgbNNdIIinP0fXWLs4p0ZI",
+        "range": "Price_History!A:D",
+        "options": {}
+      },
+      "id": "e619c9ae-cc07-4cac-b31f-b5cfbefbcfd1",
+      "name": "Sheets: Save History (Alert)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        416
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a91LsAbuKp945dTz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "1sf_pxFvlVpCeaWrZxIo-efgbNNdIIinP0fXWLs4p0ZI",
+        "range": "BTC_Log!A:F",
+        "options": {}
+      },
+      "id": "f59fa073-a864-479c-b6f0-973401613ffe",
+      "name": "Sheets: Log No Alert",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        608
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a91LsAbuKp945dTz",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "sheetId": "1sf_pxFvlVpCeaWrZxIo-efgbNNdIIinP0fXWLs4p0ZI",
+        "range": "Price_History!A:D",
+        "options": {}
+      },
+      "id": "9c13401b-3451-4b5f-9b4f-4362de945142",
+      "name": "Sheets: Save History (No Alert)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        608
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "a91LsAbuKp945dTz",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Read Config",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "HTTP: CoinGecko API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Read Config": {
+      "main": [
+        [
+          {
+            "node": "Merge: Wait for All",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge: Wait for All": {
+      "main": [
+        [
+          {
+            "node": "Code: Alert Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP: CoinGecko API": {
+      "main": [
+        [
+          {
+            "node": "Merge: Wait for All",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Code: Alert Logic": {
+      "main": [
+        [
+          {
+            "node": "IF: Should Alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Should Alert?": {
+      "main": [
+        [
+          {
+            "node": "Telegram: Send Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Sheets: Log Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets: Log No Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Log Alert": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Save History (Alert)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Log No Alert": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Save History (No Alert)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "any",
+    "errorWorkflow": "Y0UwVY8Osv2iDbkP"
+  },
+  "versionId": "96235aa1-003a-40ed-b946-4b134ea7050a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b2d3571ce4b249d8a701213a153d3b946e381e28df0f535a6cd91bf16b3b9e06"
+  },
+  "nodeGroups": [],
+  "id": "VXuoh52C3Pl3qkZU",
+  "tags": []
+}
